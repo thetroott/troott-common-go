@@ -20,7 +20,7 @@ var (
 )
 
 func exchanges(environment string) ExchangeSet {
-	prefix := "gamrtag." + environment + "."
+	prefix := "troott." + environment + "."
 	return ExchangeSet{
 		NotifyEmail: prefix + "notify.email", NotifySMS: prefix + "notify.sms",
 		WelcomeEmail: prefix + "welcome.email", SendOTPEmail: prefix + "send.otp.email",

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/google/uuid"
 	commonrandom "github.com/thetroott/troott-common-go/random"
 	commontypes "github.com/thetroott/troott-common-go/types"
-	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -71,15 +71,9 @@ func IsArray(value any) bool {
 
 func StrToArray(value string, separator string) []string { return strings.Split(value, separator) }
 
-func StrToArrayES6(value string, separator string) []string { return StrToArray(value, separator) }
-
 func StrIncludes(value any, included string) bool {
 	return strings.Contains(fmt.Sprint(value), included)
 }
-
-func StrIncludesES6(value any, included string) bool { return StrIncludes(value, included) }
-
-func ArrayIncludesES6(values []any, included any) bool { return ArrayIncludes(values, included) }
 
 func ArrayIncludes(values []any, included any) bool {
 	expected := fmt.Sprint(included)

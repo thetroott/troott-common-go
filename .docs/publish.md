@@ -72,7 +72,7 @@ Use `internal/` only for implementation details that consumers must never import
 
 ### Do Not Add `main.go`
 
-This repository is a library, not an executable application. A `main.go` file with `package main` creates an executable entry point and is not an equivalent of TypeScript's `index.ts`.
+This repository is a library, not an executable application. Do not add a `main.go` with `package main`; that would create an executable entry point.
 
 Go exports identifiers from each package directly. Developers import the package containing the functionality they need:
 

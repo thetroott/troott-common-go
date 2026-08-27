@@ -3,8 +3,8 @@ package auth
 import (
 	"strings"
 
-	commontypes "github.com/thetroott/troott-common-go/types"
 	"github.com/golang-jwt/jwt/v5"
+	commontypes "github.com/thetroott/troott-common-go/types"
 )
 
 func VerifyJWT(data commontypes.VerifyJWTDTO) commontypes.VerifyJWTResult {

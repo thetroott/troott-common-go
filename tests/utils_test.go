@@ -12,13 +12,13 @@ import (
 )
 
 func TestCoreUtilities(t *testing.T) {
-	if utils.Slugit(commontypes.SlugitDTO{Data: "Gamr Tag Backend"}) != "gamr-tag-backend" {
+	if utils.Slugit(commontypes.SlugitDTO{Data: "Troott Studio Backend"}) != "troott-studio-backend" {
 		t.Fatal("SlugIt did not preserve expected behavior")
 	}
-	if utils.CharLen("Gamr") != 4 || utils.WordLen("Gamr Tag") != 2 {
+	if utils.CharLen("Troott") != 6 || utils.WordLen("Troott Studio") != 2 {
 		t.Fatal("length helpers returned incorrect values")
 	}
-	if !utils.StrIncludesES6("gamrtag", "tag") || !utils.ListIncludes([]string{"read", "create"}, []string{"read"}, "some") {
+	if !utils.StrIncludes("troott", "oot") || !utils.ListIncludes([]string{"read", "create"}, []string{"read"}, "some") {
 		t.Fatal("inclusion helpers returned incorrect values")
 	}
 	if utils.LeadingNum(7) != "07" || utils.GetCodeFromName("Call of Duty") != "COD" {
@@ -50,9 +50,9 @@ func TestDateUtilities(t *testing.T) {
 }
 
 func TestEncodingAndCollectionUtilities(t *testing.T) {
-	encoded := utils.StringToBase64(commontypes.StringToBase64DTO{Type: "buffer", Payload: "Gamr"})
+	encoded := utils.StringToBase64(commontypes.StringToBase64DTO{Type: "buffer", Payload: "Troott"})
 	decoded, err := utils.Base64ToString(commontypes.Base64ToStringDTO{Type: "buffer", Payload: encoded})
-	if err != nil || decoded != "Gamr" {
+	if err != nil || decoded != "Troott" {
 		t.Fatalf("base64 round trip failed: %q, %v", decoded, err)
 	}
 	if !utils.IsBase64("data:image/png;base64,AAAA") || utils.GetBase64Mime("data:image/png;base64,AAAA") != "image/png" {
@@ -62,8 +62,8 @@ func TestEncodingAndCollectionUtilities(t *testing.T) {
 	if !reflect.DeepEqual(rearranged, []any{"b", "c", "a"}) {
 		t.Fatalf("unexpected rearranged array: %#v", rearranged)
 	}
-	mapped, err := utils.ArrayToObject([]commontypes.ArrayToObjectDTO{{Key: "profile", Type: "object", Value: `{"name":"Gamr"}`}})
-	if err != nil || mapped["profile"].(map[string]any)["name"] != "Gamr" {
+	mapped, err := utils.ArrayToObject([]commontypes.ArrayToObjectDTO{{Key: "profile", Type: "object", Value: `{"name":"Troott"}`}})
+	if err != nil || mapped["profile"].(map[string]any)["name"] != "Troott" {
 		t.Fatalf("array conversion failed: %#v, %v", mapped, err)
 	}
 }
@@ -71,7 +71,7 @@ func TestEncodingAndCollectionUtilities(t *testing.T) {
 func TestURLToBase64(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Type", "text/plain")
-		_, _ = writer.Write([]byte("Gamr"))
+		_, _ = writer.Write([]byte("Troott"))
 	}))
 	defer server.Close()
 	encoded, err := utils.URLToBase64(server.URL, http.Header{"X-Test": []string{"true"}})
@@ -81,7 +81,7 @@ func TestURLToBase64(t *testing.T) {
 }
 
 func TestSentenceComparison(t *testing.T) {
-	result := utils.SentComp(commontypes.SentCompDTO{Text1: "gamr tag", Text2: "tag gamr", Pattern: commontypes.SentcompRandom})
+	result := utils.SentComp(commontypes.SentCompDTO{Text1: "troott studio", Text2: "studio troott", Pattern: commontypes.SentcompRandom})
 	if result.Score != 100 || result.Likely != "equal" {
 		t.Fatalf("unexpected sentence comparison: %#v", result)
 	}

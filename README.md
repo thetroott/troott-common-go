@@ -1,6 +1,23 @@
 # Troott Common Go
 
-Shared Go utilities and infrastructure helpers for Troott services.
+Shared Go library for Troott backends: auth, brokers, crypto, middleware, and utilities.
+
+Module: [`github.com/thetroott/troott-common-go`](https://github.com/thetroott/troott-common-go)
+
+License: MIT
+
+## Requirements
+
+- Go `1.25+`
+- Direct dependencies (pulled by `go get`):
+  - `github.com/gin-gonic/gin`
+  - `github.com/golang-jwt/jwt/v5`
+  - `github.com/google/uuid`
+  - `github.com/nats-io/stan.go`
+  - `github.com/rabbitmq/amqp091-go`
+  - `github.com/redis/go-redis/v9`
+  - `go.mongodb.org/mongo-driver`
+  - `golang.org/x/crypto`
 
 ## Installation
 
@@ -8,26 +25,33 @@ Shared Go utilities and infrastructure helpers for Troott services.
 go get github.com/thetroott/troott-common-go
 ```
 
-During local development from a Troott service repository:
+Pin a release tag when consuming from another module:
+
+```bash
+go get github.com/thetroott/troott-common-go@v1.0.0
+```
+
+Local development (from a sibling Troott backend repo):
 
 ```go
+// go.mod
 replace github.com/thetroott/troott-common-go => ../troott-common-go
 ```
 
 ## Packages
 
-| Package | Responsibility |
-| --- | --- |
-| `auth` | JWT verification, API-key fallback, protection, and permission checks |
-| `broker/nats` | NATS Streaming publishers, listeners, and environment subject catalogs |
-| `broker/rabbitmq` | RabbitMQ producers, consumers, and environment exchange catalogs |
-| `crypto` | Password-derived AES-CBC compatibility and authenticated AES-GCM encryption |
-| `middleware` | Gin async handlers, authentication helpers, Redis, MongoDB, roles, and authorization |
-| `random` | Cryptographically secure code, alphabetic, and numeric generation |
-| `types` | Shared DTOs, enums, constants, and response types |
-| `utils` | String, array, object, date, base64, URL, Mongo ID, UUID, and word utilities |
+| Package | Responsibility | Key exports |
+| --- | --- | --- |
+| `auth` | JWT verification, API-key fallback, permission checks | `VerifyJWT`, `Protect`, `Permit` |
+| `broker/nats` | NATS Streaming publish/listen + subject catalogs | `NewPublisher`, `NewListener`, `Subjects`, `STGSubjects`, `DEVSubjects` |
+| `broker/rabbitmq` | RabbitMQ produce/consume + exchange catalogs | `NewProducer`, `NewConsumer`, `Exchanges`, `STGSExchanges`, `DEVExchanges` |
+| `crypto` | Password-derived encryption helpers | `DeriveKeyFromPassword`, `EncryptAESGCM`, `DecryptAESGCM`, `EncryptAESGCM2`, `DecryptAESGCM2` |
+| `middleware` | Gin helpers, Redis, MongoDB, roles | `AsyncHandler`, `Protect`, `Permit`, `ConnectDB`, `ConnectRedis`, `Authorize`, `GetRoles` |
+| `random` | Cryptographically secure generators | `RandomCode`, `RandomAlpha`, `RandomNum` |
+| `types` | Shared DTOs, enums, constants | `VerifyJWTDTO`, `PermitOptions`, `RedisConnOptions`, sync/date enums |
+| `utils` | String, array, date, encoding, Mongo ID helpers | `Slugit`, `ToMongoID`, `FormatDate`, `UIID`, `SentComp`, … |
 
-## Project Layout
+## Layout
 
 ```text
 troott-common-go/
@@ -45,61 +69,224 @@ troott-common-go/
 └── README.md
 ```
 
-This module intentionally has no `main.go`: it is an installable library, not an executable. Go exports identifiers from each package directly, so it does not require an `index.ts` barrel file. Public packages remain at the module root; placing them under `internal/` would prevent external projects from importing them, while a `src/` wrapper adds no value in a Go module.
+This module has no `main` package. Public packages live at the module root so consumers can import them directly. Do not move them under `internal/`.
 
-## Examples
+## Broker catalogs
+
+Exchange and subject names use the `troott.<env>.…` prefix.
+
+| Catalog | Environments | Example |
+| --- | --- | --- |
+| `rabbitmq.Exchanges` | `prod` | `troott.prod.notify.email` |
+| `rabbitmq.STGSExchanges` | `staging` | `troott.staging.notify.sms` |
+| `rabbitmq.DEVExchanges` | `dev` | `troott.dev.welcome.email` |
+| `nats.Subjects` | `prod` | `troott.prod.user.created` |
+| `nats.STGSubjects` | `staging` | `troott.staging.user.updated` |
+| `nats.DEVSubjects` | `development` | `troott.development.compliance.updated` |
+
+RabbitMQ fields include `NotifyEmail`, `NotifySMS`, `WelcomeEmail`, `SendOTPEmail`, `SendOTPSMS`, `ComplianceUpdated`, `EmailSent`, `SMSSent`, `NotifyCreate`, `NotifyRead`.
+
+NATS fields include user/notification/audit/KYC/asset/bank/coin/language events plus `ComplianceUpdated`.
+
+## Usage
+
+### Utils + crypto + RabbitMQ producer
+
+```go
+package main
+
+import (
+	amqp "github.com/rabbitmq/amqp091-go"
+
+	"github.com/thetroott/troott-common-go/broker/rabbitmq"
+	commoncrypto "github.com/thetroott/troott-common-go/crypto"
+	"github.com/thetroott/troott-common-go/utils"
+)
+
+func publishOTP(channel *amqp.Channel) error {
+	code := utils.GetCodeFromName("Troott")
+	_ = commoncrypto.EncryptAESGCM2("sensitive payload", "secret")
+
+	producer := rabbitmq.NewProducer(
+		channel,
+		rabbitmq.DEVExchanges.NotifyEmail,
+		"troott.send.otp.email",
+	)
+	return producer.Publish(map[string]any{"code": code})
+}
+```
+
+### Gin middleware + JWT protect
+
+```go
+package httpapi
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/thetroott/troott-common-go/middleware"
+	"github.com/thetroott/troott-common-go/types"
+)
+
+func Register(r *gin.Engine, jwtSecret string) {
+	r.GET("/health", middleware.AsyncHandler(func(c *gin.Context) error {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+		return nil
+	}))
+
+	r.GET("/me", middleware.AsyncHandler(func(c *gin.Context) error {
+		token := strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer ")
+		result := middleware.Protect(token, jwtSecret)
+		if result.Error {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": true})
+			return nil
+		}
+		c.JSON(http.StatusOK, gin.H{"data": result.Data})
+		return nil
+	}))
+}
+
+func canPublish(userType string, permissions []types.UserPermission) bool {
+	return middleware.Permit(types.PermitOptions{
+		Group:           "content",
+		Actions:         []string{"publish"},
+		Roles:           []string{"admin", "editor"},
+		UserType:        userType,
+		UserPermissions: permissions,
+	})
+}
+```
+
+### MongoDB + Redis
+
+```go
+package infra
+
+import (
+	"context"
+	"time"
+
+	"github.com/thetroott/troott-common-go/middleware"
+	"github.com/thetroott/troott-common-go/types"
+)
+
+func Connect(ctx context.Context) error {
+	db, err := middleware.ConnectDB(ctx, middleware.MongoOptions{
+		AuthType: "development",
+		URI:      "mongodb://localhost:27017",
+		Database: "troott",
+	})
+	if err != nil {
+		return err
+	}
+	users := middleware.GetModel(db, "users")
+	_ = users
+
+	cache, err := middleware.ConnectRedis(ctx, types.RedisConnOptions{
+		Host: "127.0.0.1",
+		Port: 6379,
+	})
+	if err != nil {
+		return err
+	}
+	defer cache.Close()
+
+	return cache.KeepData(ctx, types.RedisData{Key: "boot", Value: true}, time.Minute)
+}
+```
+
+### RabbitMQ consumer
+
+```go
+package workers
+
+import (
+	"context"
+
+	amqp "github.com/rabbitmq/amqp091-go"
+
+	"github.com/thetroott/troott-common-go/broker/rabbitmq"
+)
+
+func ListenEmail(ctx context.Context, channel *amqp.Channel) error {
+	consumer := rabbitmq.NewConsumer(
+		channel,
+		rabbitmq.DEVExchanges.NotifyEmail,
+		"troott.dev.notify.email.queue",
+		"notify.email",
+		func(ctx context.Context, data map[string]any, msg amqp.Delivery) error {
+			// handle payload; return nil to ack
+			_ = data
+			return nil
+		},
+	)
+	return consumer.Listen(ctx)
+}
+```
+
+### NATS Streaming listener
+
+```go
+package workers
+
+import (
+	stan "github.com/nats-io/stan.go"
+
+	commonnats "github.com/thetroott/troott-common-go/broker/nats"
+)
+
+func ListenUsers(client stan.Conn) (stan.Subscription, error) {
+	listener := commonnats.NewListener(
+		client,
+		commonnats.DEVSubjects.UserCreated,
+		"troott-user-created",
+		func(data map[string]any, msg *stan.Msg) error {
+			_ = data
+			return nil // ack on nil error
+		},
+	)
+	return listener.Listen()
+}
+```
+
+### Auth package (non-Gin)
 
 ```go
 import (
-    "github.com/thetroott/troott-common-go/broker/rabbitmq"
-    commoncrypto "github.com/thetroott/troott-common-go/crypto"
-    "github.com/thetroott/troott-common-go/utils"
+	"github.com/thetroott/troott-common-go/auth"
+	"github.com/thetroott/troott-common-go/types"
 )
 
-code := utils.GetCodeFromName("Call of Duty")
-encrypted := commoncrypto.EncryptAESGCM2("player data", "secret")
-
-producer := rabbitmq.NewProducer(channel, rabbitmq.DEVExchanges.NotifyEmail, "troott.send.otp.email")
-err := producer.Publish(map[string]any{"code": code})
+result := auth.VerifyJWT(types.VerifyJWTDTO{
+	Token:    token,
+	Secret:   secret,
+	IsAPIKey: false,
+})
 ```
 
-## TypeScript Compatibility Map
+## Design notes
 
-Go requires exported identifiers to start with an uppercase letter. The original lower-camel-case functions are therefore exported with Go casing.
+- RabbitMQ uses durable direct exchanges, persistent messages, and manual consumer acknowledgements.
+- NATS integration targets NATS Streaming (`stan.go`).
+- `crypto.EncryptAESGCM` keeps a legacy AES-CBC wire format for compatibility with existing ciphertext.
+- `crypto.EncryptAESGCM2` uses real AES-GCM with an authentication tag — prefer this for new data.
+- Fallible helpers return Go `error` values; callers must handle them.
+- Random generation uses `crypto/rand`.
+- `middleware.Protect` / `Permit` wrap the same helpers as `auth.Protect` / `Permit`.
+- Broker catalogs use the `troott.<env>.…` prefix.
 
-| TypeScript API | Go API |
-| --- | --- |
-| `asyncHandler` | `middleware.AsyncHandler` |
-| `protect`, `authorize`, `permit` | `middleware.Protect`, `middleware.Authorize`, `middleware.Permit` |
-| `Publisher`, `Listener`, `Subjects`, `STGSubjects`, `DEVSubjects` | `nats.Publisher`, `nats.Listener`, and subject catalogs |
-| `Producer`, `Consumer`, `Exchanges`, `STGSExchanges`, `DEVExchanges` | `rabbitmq.Producer`, `rabbitmq.Consumer`, and exchange catalogs |
-| `Random.randomCode`, `randomAlpha`, `randomNum` | `random.RandomCode`, `random.RandomAlpha`, `random.RandomNum` |
-| `AuthService.verifyJWT` | `auth.VerifyJWT` |
-| `Encryption.deriveKeyFromPassword` | `crypto.DeriveKeyFromPassword`, `crypto.DeriveKeyFromPasswordWithSalt` |
-| `Encryption.encryptAESGCM`, `decryptAESGCM` | `crypto.EncryptAESGCM`, `crypto.DecryptAESGCM` |
-| `Encryption.encryptAESGCM2`, `decryptAESGCM2` | `crypto.EncryptAESGCM2`, `crypto.DecryptAESGCM2` |
-| `Mongo.toMongoId`, `toMongoId` | `utils.ToMongoID` |
-| `Word.sentcomp` | `utils.SentComp` |
-| `slugit`, `charLen`, `wordLen`, `capitalize`, `leadingNum`, `getCodeFromName`, `hasSAC` | Equivalent exported functions in `utils` |
-| `isObject`, `isString`, `isArray`, `isObjectId`, `isNumber`, `isPos`, `isNeg`, `isZero` | Equivalent exported functions in `utils` |
-| `strToArray`, `strToArrayEs6`, `strIncludes`, `strIncludesEs6` | `utils.StrToArray`, `StrToArrayES6`, `StrIncludes`, `StrIncludesES6` |
-| `arrayIncludes`, `arrayIncludesEs6`, `listIncludes`, `sortData`, `rearrangeArray` | Equivalent exported functions in `utils` |
-| `timeToMinutes`, `rangeFromMinutes`, `dateToWord`, `dateToWordRaw`, `formatDate`, `dateToday` | Equivalent exported functions in `utils` |
-| `checkDateFormat`, `checkTimeFormat`, `dateIsToday`, `dateIsYesterday`, `dateIsEqual` | Equivalent exported functions in `utils` |
-| `dateIsPast`, `dateIsFuture`, `yesterdayFromDate`, `daysFromDates`, `compareISODate` | Equivalent exported functions in `utils` |
-| `getWeeksDates`, `getDatesInRange`, `getWeeksInMonth`, `getDaysFromDates` | Equivalent exported functions in `utils` |
-| `firstDayOfMonth`, `lastDayOfMonth`, `formatISO`, `dateFromWeekNumber`, `weekStartDate`, `weekEndDate` | Equivalent exported functions in `utils` |
-| `daysOfWeek`, `monthsOfYear` | `utils.DaysOfWeek`, `utils.MonthsOfYear` |
-| `isBase64`, `validateBase64`, `getBase64Mime`, `stringToBase64`, `base64ToString` | Equivalent exported functions in `utils` |
-| `convertUrlToBase64`, `urlToBase64` | `utils.ConvertURLToBase64`, `utils.URLToBase64` |
-| `isEmptyObject`, `objectToArray`, `arrayToObject`, `arrayToSingleObject`, `enumToArray`, `isJson`, `pickFrom` | Equivalent exported functions in `utils` |
-| `generate`, `notDefined`, `isDefined`, `isPrecise`, `hasDecimal`, `toDecimal`, `UIID` | Equivalent exported functions in `utils` |
+## Development
 
-## Compatibility Decisions
+```bash
+go test ./...
+go build ./...
+```
 
-- RabbitMQ remains a durable direct exchange with persistent messages and manual consumer acknowledgements.
-- NATS uses NATS Streaming because the source package uses `node-nats-streaming`.
-- `EncryptAESGCM` retains the source package's AES-CBC wire format despite its historical name.
-- `EncryptAESGCM2` uses a real GCM authentication tag. The source omitted this tag, making reliable authenticated decryption impossible.
-- Functions that perform I/O or parse fallible values return Go errors instead of logging and returning `undefined`.
-- Random generation uses `crypto/rand` rather than `Math.random`.
+## Versioning and publishing
+
+Use semantic version tags (`v1.0.0`, `v1.1.0`, …). The GitHub repository URL and the `module` path in `go.mod` must stay aligned.
+
+See [`.docs/publish.md`](.docs/publish.md) for full release, tagging, and `pkg.go.dev` steps.

@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	commontypes "github.com/thetroott/troott-common-go/types"
 	redis "github.com/redis/go-redis/v9"
+	commontypes "github.com/thetroott/troott-common-go/types"
 )
 
 type Redis struct {

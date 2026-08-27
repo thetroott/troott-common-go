@@ -20,7 +20,7 @@ var (
 )
 
 func subjects(environment string) SubjectSet {
-	prefix := "gamrtag." + environment + "."
+	prefix := "troott." + environment + "."
 	return SubjectSet{
 		UserCreated: prefix + "user.created", UserUpdated: prefix + "user.updated", UserDeleted: prefix + "user.deleted",
 		CountryFound: prefix + "country.found", LocationSaved: prefix + "location.saved",

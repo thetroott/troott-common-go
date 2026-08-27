@@ -201,7 +201,7 @@ func GetDatesInRange(start string, end string) ([]string, error) {
 }
 
 func GetWeeksInMonth(year int, month int) []commontypes.MonthsSplit {
-	// The TypeScript API receives a zero-based month value.
+	// Month is zero-based (0 = January) for compatibility with existing callers.
 	monthValue := time.Month(month + 1)
 	lastDay := time.Date(year, monthValue+1, 0, 0, 0, 0, 0, time.Local).Day()
 	result := make([]commontypes.MonthsSplit, 0, 5)

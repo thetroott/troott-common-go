@@ -7,18 +7,18 @@ import (
 )
 
 func TestCBCCompatibilityRoundTrip(t *testing.T) {
-	encrypted := commoncrypto.EncryptAESGCM("gamrtag", "secret")
+	encrypted := commoncrypto.EncryptAESGCM("troott", "secret")
 	if encrypted.Error {
 		t.Fatalf("encryption failed: %#v", encrypted)
 	}
 	decrypted := commoncrypto.DecryptAESGCM(encrypted.Data.(string), encrypted.Vector, "secret")
-	if decrypted.Error || decrypted.Data != "gamrtag" {
+	if decrypted.Error || decrypted.Data != "troott" {
 		t.Fatalf("decryption failed: %#v", decrypted)
 	}
 }
 
 func TestAuthenticatedGCMRoundTrip(t *testing.T) {
-	encrypted := commoncrypto.EncryptAESGCM2(map[string]any{"name": "Gamr"}, "secret")
+	encrypted := commoncrypto.EncryptAESGCM2(map[string]any{"name": "Troott"}, "secret")
 	if encrypted.Error {
 		t.Fatalf("encryption failed: %#v", encrypted)
 	}
@@ -26,7 +26,7 @@ func TestAuthenticatedGCMRoundTrip(t *testing.T) {
 		Encrypted: encrypted.Data.(string), Salt: encrypted.Salt, Vector: encrypted.Vector,
 		AuthTag: encrypted.AuthTag, Password: "secret",
 	})
-	if decrypted.Error || decrypted.Data != `{"name":"Gamr"}` {
+	if decrypted.Error || decrypted.Data != `{"name":"Troott"}` {
 		t.Fatalf("decryption failed: %#v", decrypted)
 	}
 }

@@ -3,9 +3,9 @@ package tests
 import (
 	"testing"
 
+	"github.com/golang-jwt/jwt/v5"
 	commonauth "github.com/thetroott/troott-common-go/auth"
 	commontypes "github.com/thetroott/troott-common-go/types"
-	"github.com/golang-jwt/jwt/v5"
 )
 
 func TestVerifyJWTAndAPIKeyFallback(t *testing.T) {

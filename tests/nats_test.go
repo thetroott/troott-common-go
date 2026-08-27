@@ -7,10 +7,10 @@ import (
 )
 
 func TestEnvironmentSubjects(t *testing.T) {
-	if commonnats.Subjects.UserCreated != "gamrtag.prod.user.created" {
-		t.Fatalf("unexpected production subject: %s", commonnats.Subjects.UserCreated)
+	if commonnats.Subjects.UserCreated != "troott.prod.user.created" {
+		t.Fatalf("unexpected prod subject: %s", commonnats.Subjects.UserCreated)
 	}
-	if commonnats.DEVSubjects.ComplianceUpdated != "gamrtag.development.compliance.updated" {
+	if commonnats.DEVSubjects.ComplianceUpdated != "troott.development.compliance.updated" {
 		t.Fatalf("unexpected development subject: %s", commonnats.DEVSubjects.ComplianceUpdated)
 	}
 }
