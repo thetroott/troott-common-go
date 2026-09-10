@@ -1,19 +1,26 @@
-# Build artifacts
-/bin/
-/build/
-/dist/
+# Binaries for programs and plugins
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+/bin/
+/build/
+/dist/
 
-# Go test and coverage outputs
+# Test binaries and coverage
 *.test
 *.out
+*.prof
+cpu.out
+mem.out
 coverage/
 coverage.html
 coverage.out
+*.coverprofile
+
+# Dependency directories
+vendor/
 
 # Go workspace files
 go.work
@@ -23,6 +30,7 @@ go.work.sum
 .env
 .env.*
 !.env.example
+!.env.sample
 
 # IDE and editor metadata
 .idea/
@@ -40,3 +48,4 @@ tmp/
 temp/
 *.tmp
 *.log
+debug
