@@ -1,42 +1,45 @@
 # Troott Common Go
 
-Shared Go library for Troott backends: auth, brokers, crypto, middleware, and utilities.
+Shared Go library for Troott backends: JWT auth, message brokers, crypto, Gin helpers, Mongo/Redis, and utilities.
 
 Module: [`github.com/thetroott/troott-common-go`](https://github.com/thetroott/troott-common-go)
 
 License: MIT
 
-## Requirements
+This module has **no `main` package**. Public packages stay at the module root so consumers import them directly. Do not move them under `internal/`.
 
-- Go `1.25+`
-- Direct dependencies (pulled by `go get`):
-  - `github.com/gin-gonic/gin`
-  - `github.com/golang-jwt/jwt/v5`
-  - `github.com/google/uuid`
-  - `github.com/nats-io/stan.go`
-  - `github.com/rabbitmq/amqp091-go`
-  - `github.com/redis/go-redis/v9`
-  - `go.mongodb.org/mongo-driver`
-  - `golang.org/x/crypto`
+## Quick start
 
-## Installation
+Requirements: Go **1.25+**.
 
 ```bash
 go get github.com/thetroott/troott-common-go
 ```
 
-Pin a release tag when consuming from another module:
+Pin a tag in production:
 
 ```bash
 go get github.com/thetroott/troott-common-go@v1.0.0
 ```
 
-Local development (from a sibling Troott backend repo):
+Local development from a sibling API repo (`troott-api` already does this):
 
 ```go
-// go.mod
 replace github.com/thetroott/troott-common-go => ../troott-common-go
 ```
+
+```bash
+go test ./...
+go build ./...
+```
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `go test ./...` | Run package tests |
+| `go build ./...` | Compile all packages |
+| `go vet ./...` | Static analysis |
 
 ## Packages
 
@@ -48,49 +51,46 @@ replace github.com/thetroott/troott-common-go => ../troott-common-go
 | `crypto` | Password-derived encryption helpers | `DeriveKeyFromPassword`, `EncryptAESGCM`, `DecryptAESGCM`, `EncryptAESGCM2`, `DecryptAESGCM2` |
 | `middleware` | Gin helpers, Redis, MongoDB, roles | `AsyncHandler`, `Protect`, `Permit`, `ConnectDB`, `ConnectRedis`, `Authorize`, `GetRoles` |
 | `random` | Cryptographically secure generators | `RandomCode`, `RandomAlpha`, `RandomNum` |
-| `types` | Shared DTOs, enums, constants | `VerifyJWTDTO`, `PermitOptions`, `RedisConnOptions`, sync/date enums |
-| `utils` | String, array, date, encoding, Mongo ID helpers | `Slugit`, `ToMongoID`, `FormatDate`, `UIID`, `SentComp`, … |
+| `types` | Shared DTOs, enums, constants | `VerifyJWTDTO`, `PermitOptions`, `RedisConnOptions` |
+| `utils` | String, array, date, encoding, Mongo ID helpers | `Slugit`, `ToMongoID`, `FormatDate`, `UIID`, `SentComp` |
 
 ## Layout
 
 ```text
-troott-common-go/
-├── auth/
-├── broker/
-│   ├── nats/
-│   └── rabbitmq/
-├── crypto/
-├── middleware/
-├── random/
-├── tests/
-├── types/
-├── utils/
-├── go.mod
-└── README.md
+auth/
+broker/nats/
+broker/rabbitmq/
+crypto/
+middleware/
+random/
+tests/
+types/
+utils/
+go.mod
 ```
 
-This module has no `main` package. Public packages live at the module root so consumers can import them directly. Do not move them under `internal/`.
+Direct dependencies (via `go get`): Gin, `jwt/v5`, UUID, NATS Streaming, AMQP, Redis, Mongo driver, `golang.org/x/crypto`.
 
 ## Broker catalogs
 
-Exchange and subject names use the `troott.<env>.…` prefix.
+Names use the `troott.<env>.…` prefix.
 
-| Catalog | Environments | Example |
+| Catalog | Environment | Example |
 | --- | --- | --- |
-| `rabbitmq.Exchanges` | `prod` | `troott.prod.notify.email` |
-| `rabbitmq.STGSExchanges` | `staging` | `troott.staging.notify.sms` |
-| `rabbitmq.DEVExchanges` | `dev` | `troott.dev.welcome.email` |
-| `nats.Subjects` | `prod` | `troott.prod.user.created` |
-| `nats.STGSubjects` | `staging` | `troott.staging.user.updated` |
-| `nats.DEVSubjects` | `development` | `troott.development.compliance.updated` |
+| `rabbitmq.Exchanges` | prod | `troott.prod.notify.email` |
+| `rabbitmq.STGSExchanges` | staging | `troott.staging.notify.sms` |
+| `rabbitmq.DEVExchanges` | dev | `troott.dev.welcome.email` |
+| `nats.Subjects` | prod | `troott.prod.user.created` |
+| `nats.STGSubjects` | staging | `troott.staging.user.updated` |
+| `nats.DEVSubjects` | development | `troott.development.compliance.updated` |
 
 RabbitMQ fields include `NotifyEmail`, `NotifySMS`, `WelcomeEmail`, `SendOTPEmail`, `SendOTPSMS`, `ComplianceUpdated`, `EmailSent`, `SMSSent`, `NotifyCreate`, `NotifyRead`.
 
-NATS fields include user/notification/audit/KYC/asset/bank/coin/language events plus `ComplianceUpdated`.
+NATS fields include user, notification, audit, KYC, asset, bank, coin, and language events plus `ComplianceUpdated`.
 
 ## Usage
 
-### Utils + crypto + RabbitMQ producer
+### Utils, crypto, RabbitMQ producer
 
 ```go
 package main
@@ -116,7 +116,7 @@ func publishOTP(channel *amqp.Channel) error {
 }
 ```
 
-### Gin middleware + JWT protect
+### Gin + JWT
 
 ```go
 package httpapi
@@ -182,8 +182,7 @@ func Connect(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	users := middleware.GetModel(db, "users")
-	_ = users
+	_ = middleware.GetModel(db, "users")
 
 	cache, err := middleware.ConnectRedis(ctx, types.RedisConnOptions{
 		Host: "127.0.0.1",
@@ -201,65 +200,35 @@ func Connect(ctx context.Context) error {
 ### RabbitMQ consumer
 
 ```go
-package workers
-
-import (
-	"context"
-
-	amqp "github.com/rabbitmq/amqp091-go"
-
-	"github.com/thetroott/troott-common-go/broker/rabbitmq"
+consumer := rabbitmq.NewConsumer(
+	channel,
+	rabbitmq.DEVExchanges.NotifyEmail,
+	"troott.dev.notify.email.queue",
+	"notify.email",
+	func(ctx context.Context, data map[string]any, msg amqp.Delivery) error {
+		return nil // ack
+	},
 )
-
-func ListenEmail(ctx context.Context, channel *amqp.Channel) error {
-	consumer := rabbitmq.NewConsumer(
-		channel,
-		rabbitmq.DEVExchanges.NotifyEmail,
-		"troott.dev.notify.email.queue",
-		"notify.email",
-		func(ctx context.Context, data map[string]any, msg amqp.Delivery) error {
-			// handle payload; return nil to ack
-			_ = data
-			return nil
-		},
-	)
-	return consumer.Listen(ctx)
-}
+return consumer.Listen(ctx)
 ```
 
 ### NATS Streaming listener
 
 ```go
-package workers
-
-import (
-	stan "github.com/nats-io/stan.go"
-
-	commonnats "github.com/thetroott/troott-common-go/broker/nats"
+listener := commonnats.NewListener(
+	client,
+	commonnats.DEVSubjects.UserCreated,
+	"troott-user-created",
+	func(data map[string]any, msg *stan.Msg) error {
+		return nil
+	},
 )
-
-func ListenUsers(client stan.Conn) (stan.Subscription, error) {
-	listener := commonnats.NewListener(
-		client,
-		commonnats.DEVSubjects.UserCreated,
-		"troott-user-created",
-		func(data map[string]any, msg *stan.Msg) error {
-			_ = data
-			return nil // ack on nil error
-		},
-	)
-	return listener.Listen()
-}
+return listener.Listen()
 ```
 
-### Auth package (non-Gin)
+### Auth without Gin
 
 ```go
-import (
-	"github.com/thetroott/troott-common-go/auth"
-	"github.com/thetroott/troott-common-go/types"
-)
-
 result := auth.VerifyJWT(types.VerifyJWTDTO{
 	Token:    token,
 	Secret:   secret,
@@ -269,24 +238,20 @@ result := auth.VerifyJWT(types.VerifyJWTDTO{
 
 ## Design notes
 
-- RabbitMQ uses durable direct exchanges, persistent messages, and manual consumer acknowledgements.
-- NATS integration targets NATS Streaming (`stan.go`).
-- `crypto.EncryptAESGCM` keeps a legacy AES-CBC wire format for compatibility with existing ciphertext.
-- `crypto.EncryptAESGCM2` uses real AES-GCM with an authentication tag — prefer this for new data.
-- Fallible helpers return Go `error` values; callers must handle them.
-- Random generation uses `crypto/rand`.
+- RabbitMQ: durable direct exchanges, persistent messages, manual ack.
+- NATS: Streaming (`stan.go`), not core NATS JetStream.
+- `crypto.EncryptAESGCM` keeps a legacy AES-CBC wire format for existing ciphertext.
+- `crypto.EncryptAESGCM2` is real AES-GCM; use it for new data.
+- Fallible helpers return `error`; callers must handle it.
+- Randomness uses `crypto/rand`.
 - `middleware.Protect` / `Permit` wrap the same helpers as `auth.Protect` / `Permit`.
-- Broker catalogs use the `troott.<env>.…` prefix.
 
-## Development
+## Versioning
 
-```bash
-go test ./...
-go build ./...
-```
+Use semantic tags (`v1.0.0`, …). The GitHub URL and the `module` path in `go.mod` must stay aligned.
 
-## Versioning and publishing
+Release process: [`.docs/publish.md`](.docs/publish.md) (tagging, `pkg.go.dev`).
 
-Use semantic version tags (`v1.0.0`, `v1.1.0`, …). The GitHub repository URL and the `module` path in `go.mod` must stay aligned.
+## Related repos
 
-See [`.docs/publish.md`](.docs/publish.md) for full release, tagging, and `pkg.go.dev` steps.
+`troott-api` is the primary consumer (`replace => ../troott-common-go`). Do not put Troott product HTTP routes or SPA code in this module.
