@@ -1,0 +1,146 @@
+package kafka
+
+type TopicSet struct {
+	EventIngested         string
+	EventProcessed        string
+	EventBackfill         string
+	EventDeadLetter       string
+	MeterCreated          string
+	MeterUpdated          string
+	MeterDeleted          string
+	FeatureCreated        string
+	FeatureUpdated        string
+	FeatureDeleted        string
+	PriceCreated          string
+	PriceUpdated          string
+	PriceDeleted          string
+	PlanCreated           string
+	PlanUpdated           string
+	PlanDeleted           string
+	CustomerCreated       string
+	CustomerUpdated       string
+	CustomerDeleted       string
+	SubscriptionCreated   string
+	SubscriptionUpdated   string
+	SubscriptionPaused    string
+	SubscriptionCancelled string
+	EntitlementUpdated    string
+	InvoiceCreated        string
+	InvoiceFinalized      string
+	InvoicePaid           string
+	InvoiceVoided         string
+	PaymentSucceeded      string
+	PaymentFailed         string
+	WalletCredited        string
+	WalletDebited         string
+	WalletLowBalance      string
+}
+
+// topic catalogs
+var Topics = TopicSet{
+	EventIngested:         "troott.prod.event.ingested",
+	EventProcessed:        "troott.prod.event.processed",
+	EventBackfill:         "troott.prod.event.backfill",
+	EventDeadLetter:       "troott.prod.event.dlq",
+	MeterCreated:          "troott.prod.meter.created",
+	MeterUpdated:          "troott.prod.meter.updated",
+	MeterDeleted:          "troott.prod.meter.deleted",
+	FeatureCreated:        "troott.prod.feature.created",
+	FeatureUpdated:        "troott.prod.feature.updated",
+	FeatureDeleted:        "troott.prod.feature.deleted",
+	PriceCreated:          "troott.prod.price.created",
+	PriceUpdated:          "troott.prod.price.updated",
+	PriceDeleted:          "troott.prod.price.deleted",
+	PlanCreated:           "troott.prod.plan.created",
+	PlanUpdated:           "troott.prod.plan.updated",
+	PlanDeleted:           "troott.prod.plan.deleted",
+	CustomerCreated:       "troott.prod.customer.created",
+	CustomerUpdated:       "troott.prod.customer.updated",
+	CustomerDeleted:       "troott.prod.customer.deleted",
+	SubscriptionCreated:   "troott.prod.subscription.created",
+	SubscriptionUpdated:   "troott.prod.subscription.updated",
+	SubscriptionPaused:    "troott.prod.subscription.paused",
+	SubscriptionCancelled: "troott.prod.subscription.cancelled",
+	EntitlementUpdated:    "troott.prod.entitlement.updated",
+	InvoiceCreated:        "troott.prod.invoice.created",
+	InvoiceFinalized:      "troott.prod.invoice.finalized",
+	InvoicePaid:           "troott.prod.invoice.paid",
+	InvoiceVoided:         "troott.prod.invoice.voided",
+	PaymentSucceeded:      "troott.prod.payment.succeeded",
+	PaymentFailed:         "troott.prod.payment.failed",
+	WalletCredited:        "troott.prod.wallet.credited",
+	WalletDebited:         "troott.prod.wallet.debited",
+	WalletLowBalance:      "troott.prod.wallet.low.balance",
+}
+
+var STGTopics = TopicSet{
+	EventIngested:         "troott.staging.event.ingested",
+	EventProcessed:        "troott.staging.event.processed",
+	EventBackfill:         "troott.staging.event.backfill",
+	EventDeadLetter:       "troott.staging.event.dlq",
+	MeterCreated:          "troott.staging.meter.created",
+	MeterUpdated:          "troott.staging.meter.updated",
+	MeterDeleted:          "troott.staging.meter.deleted",
+	FeatureCreated:        "troott.staging.feature.created",
+	FeatureUpdated:        "troott.staging.feature.updated",
+	FeatureDeleted:        "troott.staging.feature.deleted",
+	PriceCreated:          "troott.staging.price.created",
+	PriceUpdated:          "troott.staging.price.updated",
+	PriceDeleted:          "troott.staging.price.deleted",
+	PlanCreated:           "troott.staging.plan.created",
+	PlanUpdated:           "troott.staging.plan.updated",
+	PlanDeleted:           "troott.staging.plan.deleted",
+	CustomerCreated:       "troott.staging.customer.created",
+	CustomerUpdated:       "troott.staging.customer.updated",
+	CustomerDeleted:       "troott.staging.customer.deleted",
+	SubscriptionCreated:   "troott.staging.subscription.created",
+	SubscriptionUpdated:   "troott.staging.subscription.updated",
+	SubscriptionPaused:    "troott.staging.subscription.paused",
+	SubscriptionCancelled: "troott.staging.subscription.cancelled",
+	EntitlementUpdated:    "troott.staging.entitlement.updated",
+	InvoiceCreated:        "troott.staging.invoice.created",
+	InvoiceFinalized:      "troott.staging.invoice.finalized",
+	InvoicePaid:           "troott.staging.invoice.paid",
+	InvoiceVoided:         "troott.staging.invoice.voided",
+	PaymentSucceeded:      "troott.staging.payment.succeeded",
+	PaymentFailed:         "troott.staging.payment.failed",
+	WalletCredited:        "troott.staging.wallet.credited",
+	WalletDebited:         "troott.staging.wallet.debited",
+	WalletLowBalance:      "troott.staging.wallet.low.balance",
+}
+
+var DEVTopics = TopicSet{
+	EventIngested:         "troott.dev.event.ingested",
+	EventProcessed:        "troott.dev.event.processed",
+	EventBackfill:         "troott.dev.event.backfill",
+	EventDeadLetter:       "troott.dev.event.dlq",
+	MeterCreated:          "troott.dev.meter.created",
+	MeterUpdated:          "troott.dev.meter.updated",
+	MeterDeleted:          "troott.dev.meter.deleted",
+	FeatureCreated:        "troott.dev.feature.created",
+	FeatureUpdated:        "troott.dev.feature.updated",
+	FeatureDeleted:        "troott.dev.feature.deleted",
+	PriceCreated:          "troott.dev.price.created",
+	PriceUpdated:          "troott.dev.price.updated",
+	PriceDeleted:          "troott.dev.price.deleted",
+	PlanCreated:           "troott.dev.plan.created",
+	PlanUpdated:           "troott.dev.plan.updated",
+	PlanDeleted:           "troott.dev.plan.deleted",
+	CustomerCreated:       "troott.dev.customer.created",
+	CustomerUpdated:       "troott.dev.customer.updated",
+	CustomerDeleted:       "troott.dev.customer.deleted",
+	SubscriptionCreated:   "troott.dev.subscription.created",
+	SubscriptionUpdated:   "troott.dev.subscription.updated",
+	SubscriptionPaused:    "troott.dev.subscription.paused",
+	SubscriptionCancelled: "troott.dev.subscription.cancelled",
+	EntitlementUpdated:    "troott.dev.entitlement.updated",
+	InvoiceCreated:        "troott.dev.invoice.created",
+	InvoiceFinalized:      "troott.dev.invoice.finalized",
+	InvoicePaid:           "troott.dev.invoice.paid",
+	InvoiceVoided:         "troott.dev.invoice.voided",
+	PaymentSucceeded:      "troott.dev.payment.succeeded",
+	PaymentFailed:         "troott.dev.payment.failed",
+	WalletCredited:        "troott.dev.wallet.credited",
+	WalletDebited:         "troott.dev.wallet.debited",
+	WalletLowBalance:      "troott.dev.wallet.low.balance",
+}

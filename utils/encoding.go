@@ -13,6 +13,23 @@ import (
 
 func IsBase64(data string) bool { return GetBase64Mime(data) != "" }
 
+func ToJSON(value any) ([]byte, error) {
+	return json.Marshal(value)
+}
+
+func FromJSON(data []byte, dest any) error {
+	return json.Unmarshal(data, dest)
+}
+
+// ToJSONArray marshals a slice to JSON, guaranteeing the result is an array.
+// A nil slice encodes as [] instead of null.
+func ToJSONArray[T any](value []T) ([]byte, error) {
+	if value == nil {
+		return []byte("[]"), nil
+	}
+	return json.Marshal(value)
+}
+
 func ValidateBase64(data string) bool { return IsBase64(data) }
 
 func GetBase64Mime(data string) string {
