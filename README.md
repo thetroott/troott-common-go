@@ -10,7 +10,7 @@ This module has **no `main` package**. Public packages stay at the module root s
 
 ## Quick start
 
-Requirements: Go **1.25+**.
+Requirements: Go **1.26+**.
 
 ```bash
 go get github.com/thetroott/troott-common-go
@@ -48,11 +48,12 @@ go build ./...
 | `auth` | JWT verification, API-key fallback, permission checks | `VerifyJWT`, `Protect`, `Permit` |
 | `broker/nats` | NATS Streaming publish/listen + subject catalogs | `NewPublisher`, `NewListener`, `Subjects`, `STGSubjects`, `DEVSubjects` |
 | `broker/rabbitmq` | RabbitMQ produce/consume + exchange catalogs | `NewProducer`, `NewConsumer`, `Exchanges`, `STGSExchanges`, `DEVExchanges` |
+| `broker/kafka` | Kafka produce/consume + topic catalogs | `NewProducer`, `NewConsumer`, `Topics`, `STGTopics`, `DEVTopics` |
 | `crypto` | Password-derived encryption helpers | `DeriveKeyFromPassword`, `EncryptAESGCM`, `DecryptAESGCM`, `EncryptAESGCM2`, `DecryptAESGCM2` |
 | `middleware` | Gin helpers, Redis, MongoDB, roles | `AsyncHandler`, `Protect`, `Permit`, `ConnectDB`, `ConnectRedis`, `Authorize`, `GetRoles` |
 | `random` | Cryptographically secure generators | `RandomCode`, `RandomAlpha`, `RandomNum` |
 | `types` | Shared DTOs, enums, constants | `VerifyJWTDTO`, `PermitOptions`, `RedisConnOptions` |
-| `utils` | String, array, date, encoding, Mongo ID helpers | `Slugit`, `ToMongoID`, `FormatDate`, `UIID`, `SentComp` |
+| `utils` | String, array, date, encoding, Mongo ID helpers | `Slugit`, `ToMongoID`, `FormatDate`, `UIID`, `SentComp`, `BoolVal`, `ToJSON`, `FromJSON`, `ToJSONArray`, `MongoHostAndDB` |
 
 ## Layout
 
@@ -60,6 +61,7 @@ go build ./...
 auth/
 broker/nats/
 broker/rabbitmq/
+broker/kafka/
 crypto/
 middleware/
 random/
@@ -69,7 +71,7 @@ utils/
 go.mod
 ```
 
-Direct dependencies (via `go get`): Gin, `jwt/v5`, UUID, NATS Streaming, AMQP, Redis, Mongo driver, `golang.org/x/crypto`.
+Direct dependencies (via `go get`): Gin, `jwt/v5`, UUID, NATS Streaming, AMQP, franz-go, Redis, Mongo driver, `golang.org/x/crypto`.
 
 ## Broker catalogs
 
@@ -83,6 +85,9 @@ Names use the `troott.<env>.…` prefix.
 | `nats.Subjects` | prod | `troott.prod.user.created` |
 | `nats.STGSubjects` | staging | `troott.staging.user.updated` |
 | `nats.DEVSubjects` | development | `troott.development.compliance.updated` |
+| `kafka.Topics` | prod | `troott.prod.event.ingested` |
+| `kafka.STGTopics` | staging | `troott.staging.invoice.paid` |
+| `kafka.DEVTopics` | dev | `troott.dev.payment.succeeded` |
 
 RabbitMQ fields include `NotifyEmail`, `NotifySMS`, `WelcomeEmail`, `SendOTPEmail`, `SendOTPSMS`, `ComplianceUpdated`, `EmailSent`, `SMSSent`, `NotifyCreate`, `NotifyRead`.
 

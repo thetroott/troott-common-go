@@ -5,10 +5,31 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 )
 
 func ConvertURLToBase64(url string) (string, error) {
 	return URLToBase64(url, nil)
+}
+
+func MongoHostAndDB(uri string) (string, string) {
+	parsed, err := url.Parse(uri)
+	if err != nil {
+		return uri, "test"
+	}
+
+	host := parsed.Hostname()
+	if host == "" {
+		host = uri
+	}
+
+	dbName := strings.Trim(parsed.Path, "/")
+	if dbName == "" {
+		dbName = "test"
+	}
+
+	return host, dbName
 }
 
 func URLToBase64(url string, headers http.Header) (string, error) {

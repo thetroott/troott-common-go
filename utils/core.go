@@ -85,6 +85,13 @@ func ArrayIncludes(values []any, included any) bool {
 	return false
 }
 
+func BoolVal(value *bool, fallback bool) bool {
+	if value == nil {
+		return fallback
+	}
+	return *value
+}
+
 func ListIncludes(values []string, list []string, mode string) bool {
 	contains := func(expected string) bool {
 		for _, value := range values {
